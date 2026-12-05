@@ -1,3 +1,10 @@
+![linux-privilege-audit-engine](assets/hero-banner.svg)
+
+[![CI](https://github.com/Ethan-da-Tech-Wizard/linux-privilege-audit-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/Ethan-da-Tech-Wizard/linux-privilege-audit-engine/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](LICENSE)
+[![Platform: Linux | macOS](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS-06b6d4.svg)](#what-it-does-and-why)
+[![Dependencies: Zero (Python Stdlib)](https://img.shields.io/badge/Dependencies-Zero%20%28Python%20Stdlib%29-3b82f6.svg)](#quick-start)
+
 # linux-privilege-audit-engine
 
 A read-only Python checker that reports files and directories that root runs or sources and that a non-root user could modify.
@@ -15,6 +22,12 @@ For each file root would use it checks the owner, world-writable and group-writa
 ## Status
 
 Small single-file tool with its own unit tests. Tested only by its own tests, on macOS (Python 3.9) and in GitHub Actions on Ubuntu and macOS. No third party has reviewed it. It has not been run as root on a variety of real Linux hosts, so expect false positives and false negatives.
+
+## Live Execution Proof (Real Run)
+
+Real unedited output (host/user scrubbed to `user@linux-host`) from running the full unit test suite (`53/53 PASS`) and the read-only JSON self-audit (`schema: twu.root-exec-audit.v1`) on Linux:
+
+![Real live terminal run of linux-privilege-audit-engine](assets/live-run-screenshot.png)
 
 ## Quick start
 
