@@ -42,6 +42,7 @@ Ownership & Licensing:
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import plistlib
@@ -1000,6 +1001,59 @@ class TestCli(Base):
         self.assertIn(r.returncode, (0, 1), r.stderr[-300:])
         data = json.loads(r.stdout)
         self.assertIn(data["platform"], ("linux", "darwin"))
+
+
+class ReportOutputTests(unittest.TestCase):
+    def result(self, blocking=0):
+        return {"findings": [{"severity": "high", "kind": "mode", "source": "fixture",
+                              "path": "/home/u/report", "why": "café fixture"}],
+                "checked_as_root": False, "platform": "linux", "blocking": blocking,
+                "fail_on": "high", "total": 1}
+
+    def invoke(self, args, result):
+        with mock.patch.object(rea, "run_audit", return_value=result), \
+                mock.patch.object(rea, "_overrides", return_value=(Path("/fake"), 0, 0)), \
+                mock.patch.object(rea.sys, "stdout", new_callable=io.StringIO) as stdout, \
+                mock.patch.object(rea.sys, "stderr", new_callable=io.StringIO) as stderr:
+            code = rea.main(args)
+            return code, stdout.getvalue(), stderr.getvalue()
+
+    def test_output_files_contain_text_or_json_and_preserve_finding_exit_code(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for as_json in (False, True):
+                for blocking in (0, 1):
+                    with self.subTest(as_json=as_json, blocking=blocking):
+                        result = self.result(blocking)
+                        path = Path(folder) / "audit-é.txt"
+                        args = (["--json"] if as_json else []) + ["-o" if as_json else "--output", str(path)]
+                        code, out, err = self.invoke(args, result)
+                        self.assertEqual((code, out, err), (blocking, "", ""))
+                        expected = json.dumps(result, indent=1) if as_json else rea.render(result)
+                        self.assertEqual(path.read_bytes(), (expected + "\n").encode("utf-8"))
+
+    def test_stdout_default_and_dash_are_identical(self):
+        for output in ([], ["--output", "-"], ["-o", "-"]):
+            for as_json in (False, True):
+                with self.subTest(output=output, as_json=as_json):
+                    result = self.result(1)
+                    code, out, err = self.invoke(output + (["--json"] if as_json else []), result)
+                    expected = json.dumps(result, indent=1) if as_json else rea.render(result)
+                    self.assertEqual((code, out, err), (1, expected + "\n", ""))
+
+    def test_invalid_output_directory_reports_configuration_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "missing" / "report.json"
+            code, out, err = self.invoke(["--json", "--output", str(path)], self.result(1))
+            self.assertEqual((code, out), (2, ""))
+            self.assertIn("cannot write report", err)
+            self.assertIn(str(path), err)
+
+    def test_output_permission_error_is_reported_without_traceback(self):
+        with mock.patch("builtins.open", side_effect=PermissionError("permission denied")):
+            code, out, err = self.invoke(["--output", "report.txt"], self.result())
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("permission denied", err)
+        self.assertNotIn("Traceback", err)
 
 
 if __name__ == "__main__":

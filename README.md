@@ -48,7 +48,7 @@ python3 scripts/root_exec_audit.py --help
 ```
 
 ```
-usage: root_exec_audit.py [-h] [--json] [--fail-on {critical,high,medium}]
+usage: root_exec_audit.py [-h] [--json] [-o OUTPUT] [--fail-on {critical,high,medium}]
                           [--deep] [--platform {auto,linux,darwin}]
 
 Find anything root runs or sources that a non-root user could modify (read-
@@ -85,18 +85,20 @@ root_exec_audit (linux): 2 blocking finding(s) (high or worse), 3 total  [not ru
 ```sh
 python3 scripts/root_exec_audit.py                 # audit this machine, human-readable
 python3 scripts/root_exec_audit.py --json          # machine-readable (schema twu.root-exec-audit.v1)
+python3 scripts/root_exec_audit.py --json --output audit.json  # save the report instead of printing it
 python3 scripts/root_exec_audit.py --fail-on medium
 python3 scripts/root_exec_audit.py --deep          # also sweep /etc, /usr/local, /opt (or the macOS Library folders)
 sudo python3 scripts/root_exec_audit.py            # lets it read sudoers; read the script first
 ```
 
-Exit status: `0` no blocking findings, `1` at least one finding at or above `--fail-on`, `2` bad configuration. That makes it usable as a CI gate. `--deep` can take a while and reads many directories; access permissions limit what a non-root run can see.
+Exit status: `0` no blocking findings, `1` at least one finding at or above `--fail-on`, `2` bad configuration or an unwritable report destination. That makes it usable as a CI gate. `--deep` can take a while and reads many directories; access permissions limit what a non-root run can see.
 
 ## Configuration
 
 | Option / variable | Default | Meaning |
 |---|---|---|
 | `--json` | off | Print JSON instead of text. |
+| `-o PATH`, `--output PATH` | `-` (stdout) | Write a UTF-8 report with a trailing newline to PATH, replacing an existing report; omit the option or use `-` to keep stdout output. The parent directory must already exist. |
 | `--fail-on {critical,high,medium}` | `high` | Lowest severity that makes the exit status 1. |
 | `--deep` | off | Extra recursive sweep for non-root-owned or world-writable files. |
 | `--platform {auto,linux,darwin}` | `auto` | Which check list to run; auto uses `sys.platform`. |
@@ -106,7 +108,7 @@ Exit status: `0` no blocking findings, `1` at least one finding at or above `--f
 
 ## How it works
 
-`scripts/root_exec_audit.py` holds an `Auditor` class. `run()` calls one `audit_*` method per area (units, cron, sudoers, launchd, ...). Each method finds the programs and config files root would use, then calls `check_path`, which stats every component of the path from the root down: owner, mode bits, ACL mask, symlink targets and parent directories. Results are de-duplicated, sorted by severity and returned as a dict by `result()`. Nothing is written or executed; the tool only stats and reads files.
+`scripts/root_exec_audit.py` holds an `Auditor` class. `run()` calls one `audit_*` method per area (units, cron, sudoers, launchd, ...). Each method finds the programs and config files root would use, then calls `check_path`, which stats every component of the path from the root down: owner, mode bits, ACL mask, symlink targets and parent directories. Results are de-duplicated, sorted by severity and returned as a dict by `result()`. The audit only stats and reads files; it does not execute or modify the inspected paths. An explicit `--output` writes only the requested report file.
 
 ## Security notes and limits
 
