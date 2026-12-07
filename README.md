@@ -11,6 +11,8 @@ A read-only Python checker that reports files and directories that root runs or 
 
 **Findings are leads, not proof.** A report is a list of places worth a human look. A clean report does not show that a system is secure or that every relevant configuration was inspected.
 
+![linux-privilege-audit-engine terminal demo](docs/assets/linux_privilege_audit_demo.gif)
+
 ## What it does and why
 
 Local privilege escalation often needs no exploit: a root-run service, cron job or login script points at a file or directory that an ordinary user can write. This tool walks a fixed list of such places and flags the risky ones.
