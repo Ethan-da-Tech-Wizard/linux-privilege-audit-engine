@@ -31,6 +31,14 @@ Real unedited output (host/user scrubbed to `user@linux-host`) from running the 
 
 ## Quick start
 
+### Install via Homebrew (macOS / Linux)
+```bash
+brew tap Ethan-da-Tech-Wizard/tap
+brew install linux-privilege-audit-engine
+```
+
+### Run from source
+
 Needs Python 3.9 or newer and nothing else. From the repository root:
 
 ```sh
