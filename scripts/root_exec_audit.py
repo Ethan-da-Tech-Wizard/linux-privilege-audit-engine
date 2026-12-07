@@ -1344,6 +1344,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     # CLI definition. Exit codes: 0 clean, 1 blocking findings, 2 bad configuration.
     ap = argparse.ArgumentParser(description="Find anything root runs or sources that a non-root user could modify (read-only).")
     ap.add_argument("--json", action="store_true", help="print the result as JSON")
+    ap.add_argument("-o", "--output", default="-", help="write the report to a UTF-8 file (default: stdout; '-' also means stdout)")
     ap.add_argument("--fail-on", default="high", choices=("critical", "high", "medium"), help="lowest severity that makes the exit code 1 (default high)")
     ap.add_argument("--deep", action="store_true", help="also sweep /etc, /usr/local and the root-run Library folders for non-root-owned or world-writable files")
     ap.add_argument("--platform", default="auto", choices=("auto", "linux", "darwin"), help="default: detected from sys.platform")
@@ -1354,7 +1355,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     except ValueError as exc:
         print(f"root_exec_audit: {exc}", file=sys.stderr)
         return 2
-    print(json.dumps(res, indent=1) if a.json else render(res))
+    report = json.dumps(res, indent=1) if a.json else render(res)
+    if a.output == "-":
+        print(report)
+    else:
+        try:
+            with open(a.output, "w", encoding="utf-8", newline="\n") as output:
+                print(report, file=output)
+        except OSError as exc:
+            print(f"root_exec_audit: cannot write report to {a.output}: {exc}", file=sys.stderr)
+            return 2
     # Non-zero exit makes this usable as a CI gate.
     return 1 if res["blocking"] else 0
 
